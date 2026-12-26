@@ -33,6 +33,7 @@ jobs:
       run: cargo test --locked --no-fail-fast
       working-directory: rust/thoth-ipc
     - name: Test (optional features, secure codec with OpenSSL)
+      if: ${{ !cancelled() }}  # also when the default features failed
       run: cargo test --locked --no-fail-fast --features "$FEATURES,secure-crypto-openssl"
       working-directory: rust/thoth-ipc
       env:
@@ -48,6 +49,7 @@ jobs:
       run: cargo test --locked --no-fail-fast
       working-directory: rust/thoth-ipc
     - name: Test (optional features, secure codec with OpenSSL)
+      if: ${{ !cancelled() }}  # also when the default features failed
       run: cargo test --locked --no-fail-fast --features "$FEATURES,secure-crypto-openssl"
       working-directory: rust/thoth-ipc
       env:
@@ -68,5 +70,6 @@ jobs:
       run: cargo test --locked --no-fail-fast
       working-directory: rust/thoth-ipc
     - name: Test (optional features)
+      if: ${{ !cancelled() }}  # also when the default features failed
       run: cargo test --locked --no-fail-fast --features "$FEATURES"
       working-directory: rust/thoth-ipc
