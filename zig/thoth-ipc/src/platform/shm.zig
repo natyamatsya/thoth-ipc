@@ -72,13 +72,19 @@ pub const ShmHandle = struct {
                 if (fd == -1) return ShmError.OsError;
             },
             .create_or_open => {
-                fd = c.shm_open(cname, o_create, perms);
-                if (fd != -1) {
-                    need_truncate = true;
-                } else {
+                while (true) {
+                    fd = c.shm_open(cname, o_create, perms);
+                    if (fd != -1) {
+                        need_truncate = true;
+                        break;
+                    }
                     if (posix.errno(fd) != .EXIST) return ShmError.OsError;
                     fd = c.shm_open(cname, o_open, perms);
-                    if (fd == -1) return ShmError.OsError;
+                    if (fd != -1) break;
+                    // Its last owner unlinked it between the two calls: the name
+                    // is free again, so start over (C++ opens or creates in one
+                    // atomic call and never sees this).
+                    if (posix.errno(fd) != .NOENT) return ShmError.OsError;
                 }
             },
         }
@@ -216,4 +222,28 @@ test "an opener maps a segment another handle already sized" {
 
     opener.ptr()[0] = 0x5a;
     try std.testing.expectEqual(@as(u8, 0x5a), creator.ptr()[0]);
+}
+
+test "acquire survives the last owner unlinking the name meanwhile" {
+    var name_buf: [64]u8 = undefined;
+    const name = try std.fmt.bufPrint(&name_buf, "zig_shm_churn_{d}", .{std.c.getpid()});
+    ShmHandle.clearStorage(name);
+    defer ShmHandle.clearStorage(name);
+
+    const Churn = struct {
+        fn run(n: []const u8, failures: *u32) void {
+            for (0..20_000) |_| {
+                var h = ShmHandle.acquire(n, 64, .create_or_open) catch {
+                    failures.* += 1;
+                    continue;
+                };
+                h.release();
+            }
+        }
+    };
+    var failures = [_]u32{ 0, 0 };
+    const other = try std.Thread.spawn(.{}, Churn.run, .{ name, &failures[0] });
+    Churn.run(name, &failures[1]);
+    other.join();
+    try std.testing.expectEqual([_]u32{ 0, 0 }, failures);
 }

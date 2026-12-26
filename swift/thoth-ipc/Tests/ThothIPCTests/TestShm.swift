@@ -135,4 +135,29 @@ struct TestShm {
         #expect(mappedSize >= 64)
         #expect(refCount == 1)
     }
+
+    // The last owner of a segment unlinks its name. An opener that found the name
+    // taken but opens it just after must create it anew, not fail with ENOENT.
+    @Test("acquire survives the last owner unlinking the name meanwhile")
+    func acquireDuringUnlink() async {
+        let name = "swift_shm_churn_\(UInt32.random(in: 0..<UInt32.max))"
+        nonisolated(unsafe) var errors: [IpcError?] = [nil, nil]
+        let lock = LocalLock()
+        let threads = (0..<2).map { t in
+            spawnPthread {
+                var failed: IpcError?
+                for _ in 0..<20_000 {
+                    do throws(IpcError) {
+                        _ = try ShmHandle.acquire(name: name, size: 64, mode: .createOrOpen)
+                    } catch { failed = error }
+                }
+                lock.lock()
+                errors[t] = failed
+                lock.unlock()
+            }
+        }
+        for t in threads { await joinThread(t) }
+        ShmHandle.clearStorage(name: name)
+        #expect(errors[0] == nil && errors[1] == nil, "\(errors)")
+    }
 }

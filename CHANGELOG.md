@@ -67,6 +67,12 @@ Notable changes to thoth-ipc. The format follows
   it (with libclang for bindgen) and requires it.
 
 ### Fixed
+- **Opening a segment while its last owner removes it no longer fails, in Rust,
+  Swift and Zig.** Create-or-open tried an exclusive create and, if the name was
+  taken, a plain open. When the last owner unlinked the name between the two, the
+  open failed with ENOENT, and so did the mutex, condition or channel being
+  opened. It now starts over. C++ was not affected: it opens or creates in one
+  call. Seen as a rare failure of the Rust `critical_section` test.
 - **A C++ sender that cannot open its shared memory fails to connect instead of
   crashing.** When the ring's segment did not open (out of file descriptors,
   say), a sender's connect asked the empty queue whether it was connected and

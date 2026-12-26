@@ -237,18 +237,19 @@ impl PlatformShm {
                 (f, false)
             }
             ShmMode::CreateOrOpen => {
-                // Try exclusive create first.
-                let f = unsafe {
-                    libc::shm_open(
-                        c_name.as_ptr(),
-                        libc::O_RDWR | libc::O_CREAT | libc::O_EXCL,
-                        perms as libc::c_uint,
-                    )
-                };
-                if f != -1 {
-                    // We created it — must truncate to set the size.
-                    (f, true)
-                } else {
+                loop {
+                    // Try exclusive create first.
+                    let f = unsafe {
+                        libc::shm_open(
+                            c_name.as_ptr(),
+                            libc::O_RDWR | libc::O_CREAT | libc::O_EXCL,
+                            perms as libc::c_uint,
+                        )
+                    };
+                    if f != -1 {
+                        // We created it — must truncate to set the size.
+                        break (f, true);
+                    }
                     let e = io::Error::last_os_error();
                     if e.raw_os_error() != Some(libc::EEXIST) {
                         return Err(e);
@@ -257,10 +258,16 @@ impl PlatformShm {
                     let f2 = unsafe {
                         libc::shm_open(c_name.as_ptr(), libc::O_RDWR, perms as libc::c_uint)
                     };
-                    if f2 == -1 {
-                        return Err(io::Error::last_os_error());
+                    if f2 != -1 {
+                        break (f2, false);
                     }
-                    (f2, false)
+                    // Its last owner unlinked it between the two calls: the name
+                    // is free again, so start over (C++ opens or creates in one
+                    // atomic call and never sees this).
+                    let e = io::Error::last_os_error();
+                    if e.raw_os_error() != Some(libc::ENOENT) {
+                        return Err(e);
+                    }
                 }
             }
         };

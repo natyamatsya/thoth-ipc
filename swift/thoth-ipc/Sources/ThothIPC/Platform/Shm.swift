@@ -82,15 +82,20 @@ public struct ShmHandle: ~Copyable, @unchecked Sendable {
             (fd, needTruncate) = (f, false)
 
         case .createOrOpen:
-            let f = posixName.withCString { thoth_ipc_shm_open_create($0, perms) }
-            if f != -1 {
-                (fd, needTruncate) = (f, true)
-            } else {
+            var f: Int32
+            var created = false
+            while true {
+                f = posixName.withCString { thoth_ipc_shm_open_create($0, perms) }
+                if f != -1 { created = true; break }
                 guard errno == EEXIST else { throw .osError(errno) }
-                let f2 = posixName.withCString { thoth_ipc_shm_open_open($0, perms) }
-                guard f2 != -1 else { throw .osError(errno) }
-                (fd, needTruncate) = (f2, false)
+                f = posixName.withCString { thoth_ipc_shm_open_open($0, perms) }
+                if f != -1 { break }
+                // Its last owner unlinked it between the two calls: the name is
+                // free again, so start over (C++ opens or creates in one atomic
+                // call and never sees this).
+                guard errno == ENOENT else { throw .osError(errno) }
             }
+            (fd, needTruncate) = (f, created)
         }
 
         fchmod(fd, perms)

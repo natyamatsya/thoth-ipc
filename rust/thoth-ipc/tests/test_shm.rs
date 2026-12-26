@@ -5,6 +5,7 @@
 // Comprehensive unit tests for shared memory functionality.
 
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::thread;
 
 use thoth_ipc::{ShmHandle, ShmOpenMode};
 
@@ -450,4 +451,28 @@ fn various_sizes() {
             shm.mapped_size()
         );
     }
+}
+
+// The last owner of a segment unlinks its name. An opener that found the name
+// taken but opens it just after must create it anew, not fail with ENOENT.
+#[test]
+fn acquire_survives_last_owner_unlinking_meanwhile() {
+    let name = unique_name("churn");
+    ShmHandle::clear_storage(&name);
+
+    let threads: Vec<_> = (0..2)
+        .map(|_| {
+            let name = name.clone();
+            thread::spawn(move || {
+                for i in 0..20_000 {
+                    ShmHandle::acquire(&name, 64, ShmOpenMode::CreateOrOpen)
+                        .unwrap_or_else(|e| panic!("acquire {i}: {e}"));
+                }
+            })
+        })
+        .collect();
+    for t in threads {
+        t.join().unwrap();
+    }
+    ShmHandle::clear_storage(&name);
 }
