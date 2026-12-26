@@ -1,0 +1,72 @@
+name: Rust
+
+# The Rust port's own test suite (rust/thoth-ipc), on every platform it runs on:
+# Linux (linux_a0 sync, FIFO notify), macOS (ulock sync, libnotify) and Windows
+# (named kernel objects). Each job tests the default features and then the
+# optional ones: modules behind a feature (notify, the async receive, the codecs,
+# the secure envelope) carry tests a plain `cargo test` never compiles.
+# Cross-language interop is the xlang and demos workflows' job, and formatting
+# rustfmt.yml's.
+
+# Push triggers disabled to conserve CI budget; run manually via the Actions tab
+# (workflow_dispatch) or on pull requests.
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [ main, develop ]
+
+env:
+  # async-tokio implies notify, codec-protobuf-prost implies codec-protobuf.
+  # audio-demos (needs flatc) is built by demos.yml.
+  FEATURES: async-tokio,bump_alloc,slab_pool,codec-capnp,codec-protobuf-prost
+
+jobs:
+  test-linux:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+    - name: Install Rust toolchain
+      uses: dtolnay/rust-toolchain@stable
+    - name: Install OpenSSL headers
+      run: sudo apt-get update && sudo apt-get install -y libssl-dev
+    - name: Test (default features)
+      run: cargo test --locked --no-fail-fast
+      working-directory: rust/thoth-ipc
+    - name: Test (optional features, secure codec with OpenSSL)
+      run: cargo test --locked --no-fail-fast --features "$FEATURES,secure-crypto-openssl"
+      working-directory: rust/thoth-ipc
+      env:
+        THOTH_IPC_OPENSSL_PREFIX: /usr
+
+  test-macos:
+    runs-on: macos-latest
+    steps:
+    - uses: actions/checkout@v7
+    - name: Install Rust toolchain
+      uses: dtolnay/rust-toolchain@stable
+    - name: Test (default features)
+      run: cargo test --locked --no-fail-fast
+      working-directory: rust/thoth-ipc
+    - name: Test (optional features, secure codec with OpenSSL)
+      run: cargo test --locked --no-fail-fast --features "$FEATURES,secure-crypto-openssl"
+      working-directory: rust/thoth-ipc
+      env:
+        THOTH_IPC_OPENSSL_PREFIX: /opt/homebrew/opt/openssl@3
+
+  # Without the OpenSSL backend, which needs the installer dance of xlang.yml;
+  # that workflow covers the secure codec on Windows.
+  test-windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+    - uses: actions/checkout@v7
+    - name: Install Rust toolchain
+      uses: dtolnay/rust-toolchain@stable
+    - name: Test (default features)
+      run: cargo test --locked --no-fail-fast
+      working-directory: rust/thoth-ipc
+    - name: Test (optional features)
+      run: cargo test --locked --no-fail-fast --features "$FEATURES"
+      working-directory: rust/thoth-ipc
