@@ -186,6 +186,7 @@ public:
     }
 
     bool connected() const noexcept {
+        if (elems_ == nullptr) return false;
         return base_t::connected(elems_);
     }
 

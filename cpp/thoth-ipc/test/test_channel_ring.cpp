@@ -147,3 +147,16 @@ TEST(ChannelRing, LateStaleMarkDropSparesTheNextLap) {
     ASSERT_TRUE(rx.pop(m)) << "position 256 is no longer readable";
     EXPECT_EQ(m.dat_, 256);
 }
+
+// A queue whose shared memory did not open has no elements. A sender's
+// reconnect() asks such a queue whether it is connected, which read through the
+// null pointer and crashed; it must simply count as not connected.
+TEST(ChannelRing, QueueWithoutElementsIsNotConnected) {
+    queue_t que;
+    ASSERT_FALSE(que.open("")); // an empty name never opens
+    ASSERT_FALSE(que.valid());
+    EXPECT_FALSE(que.connected());
+    EXPECT_FALSE(que.connect());
+    EXPECT_FALSE(que.disconnect());
+    EXPECT_FALSE(que.ready_sending());
+}

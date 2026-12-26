@@ -67,6 +67,12 @@ Notable changes to thoth-ipc. The format follows
   it (with libclang for bindgen) and requires it.
 
 ### Fixed
+- **A C++ sender that cannot open its shared memory fails to connect instead of
+  crashing.** When the ring's segment did not open (out of file descriptors,
+  say), a sender's connect asked the empty queue whether it was connected and
+  read through a null pointer. It now returns false, as a receiver's connect
+  already did. Ported from cpp-ipc, where 木头云 (mutouyun) fixed it.
+  `ChannelRing.QueueWithoutElementsIsNotConnected` crashes without the fix.
 - **A Swift timed wait on macOS lasts its whole timeout.** `IpcCondition`'s
   timed wait and `IpcMutex.lock(timeout:)` passed `__ulock_wait` only the
   fraction of a second left, so a 5 s wait gave up after under a second, and
