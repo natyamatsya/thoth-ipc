@@ -67,6 +67,10 @@ Notable changes to thoth-ipc. The format follows
   it (with libclang for bindgen) and requires it.
 
 ### Fixed
+- **Swift's `connectBlocking` throws instead of trapping.** `Route` and
+  `Channel.connectBlocking` ended the process on any error: shared memory that
+  could not be opened, or all 32 receiver slots taken. They now throw `IpcError`,
+  as the async `connect` does. **Source-breaking:** callers need a `try`.
 - **Opening a segment while its last owner removes it no longer fails, in Rust,
   Swift and Zig.** Create-or-open tried an exclusive create and, if the name was
   taken, a plain open. When the last owner unlinked the name between the two, the

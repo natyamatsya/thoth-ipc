@@ -23,8 +23,8 @@ struct TestChannelStress {
         defer { Task { await Route.clearStorage(name: name) } }
 
         let msgCount = 1000
-        let sender = Route.connectBlocking(name: name, mode: .sender)
-        let receiver = Route.connectBlocking(name: name, mode: .receiver)
+        let sender = try Route.connectBlocking(name: name, mode: .sender)
+        let receiver = try Route.connectBlocking(name: name, mode: .receiver)
 
         nonisolated(unsafe) var received = 0
 
@@ -54,9 +54,9 @@ struct TestChannelStress {
             defer { Task { await Route.clearStorage(name: name) } }
 
             let msgCount = 200
-            let sender = Route.connectBlocking(name: name, mode: .sender)
-            let receivers = (0..<numReceivers).map { _ in
-                Route.connectBlocking(name: name, mode: .receiver)
+            let sender = try Route.connectBlocking(name: name, mode: .sender)
+            let receivers = try (0..<numReceivers).map { _ in
+                try Route.connectBlocking(name: name, mode: .receiver)
             }
 
             nonisolated(unsafe) var totalReceived = 0
@@ -100,9 +100,9 @@ struct TestChannelStress {
             let msgPerSender = 100
             let totalMsgs = n * msgPerSender
 
-            let ctrl = Channel.connectBlocking(name: name, mode: .sender)
-            let receivers = (0..<n).map { _ in Channel.connectBlocking(name: name, mode: .receiver) }
-            let senders   = (0..<n).map { _ in Channel.connectBlocking(name: name, mode: .sender) }
+            let ctrl = try Channel.connectBlocking(name: name, mode: .sender)
+            let receivers = try (0..<n).map { _ in try Channel.connectBlocking(name: name, mode: .receiver) }
+            let senders   = try (0..<n).map { _ in try Channel.connectBlocking(name: name, mode: .sender) }
 
             nonisolated(unsafe) var totalSent     = 0
             nonisolated(unsafe) var totalReceived = 0
@@ -156,8 +156,8 @@ struct TestChannelStress {
             let msgPerSender = 100
             let totalMsgs = numSenders * msgPerSender
 
-            let receiver = Channel.connectBlocking(name: name, mode: .receiver)
-            let senders  = (0..<numSenders).map { _ in Channel.connectBlocking(name: name, mode: .sender) }
+            let receiver = try Channel.connectBlocking(name: name, mode: .receiver)
+            let senders  = try (0..<numSenders).map { _ in try Channel.connectBlocking(name: name, mode: .sender) }
 
             nonisolated(unsafe) var totalSent     = 0
             nonisolated(unsafe) var totalReceived = 0
@@ -202,8 +202,8 @@ struct TestChannelStress {
         defer { Task { await Channel.clearStorage(name: name) } }
 
         for i in 0..<20 {
-            let sender   = Channel.connectBlocking(name: name, mode: .sender)
-            let receiver = Channel.connectBlocking(name: name, mode: .receiver)
+            let sender   = try Channel.connectBlocking(name: name, mode: .sender)
+            let receiver = try Channel.connectBlocking(name: name, mode: .receiver)
 
             _ = try sender.waitForRecv(count: 1, timeout: .seconds(1))
             let msg = Array("iter\(i)".utf8)

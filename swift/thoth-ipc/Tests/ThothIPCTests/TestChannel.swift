@@ -161,7 +161,7 @@ struct TestRoute {
         nonisolated(unsafe) var rx: Route?
         let connectThread = spawnPthread {
             usleep(30_000)
-            rx = Route.connectBlocking(name: "test_route_wfr", mode: .receiver)
+            rx = try! Route.connectBlocking(name: "test_route_wfr", mode: .receiver)
         }
 
         let ok = try tx.waitForRecv(count: 1, timeout: .seconds(2))

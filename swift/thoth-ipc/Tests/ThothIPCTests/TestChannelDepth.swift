@@ -95,7 +95,7 @@ struct TestRouteDepth {
         // waitForRecv, and under the parallel suite none may be free in time.
         let recvThread = spawnPthread {
             usleep(50_000)
-            let r = Route.connectBlocking(name: name, mode: .receiver)
+            let r = try! Route.connectBlocking(name: name, mode: .receiver)
             usleep(200_000)
             r.disconnect()
         }
@@ -104,6 +104,26 @@ struct TestRouteDepth {
         #expect(waited)
         await joinThread(recvThread) // no thread may outlive the test
         sender.disconnect()
+    }
+
+    // Routes and channels have 32 receiver slots. connectBlocking must report that
+    // it got none, as connect does; it used to trap on any error and take the
+    // process down.
+    @Test("connectBlocking throws instead of trapping")
+    func connectBlockingThrows() async throws {
+        let name = "swift_rd_full_\(UInt32.random(in: 0..<UInt32.max))"
+        await Route.clearStorage(name: name)
+        let routes = try (0..<32).map { _ in try Route.connectBlocking(name: name, mode: .receiver) }
+        #expect(throws: IpcError.self) { try Route.connectBlocking(name: name, mode: .receiver) }
+        routes.forEach { $0.disconnect() }
+        await Route.clearStorage(name: name)
+
+        let chName = name + "_ch"
+        await Channel.clearStorage(name: chName)
+        let channels = try (0..<32).map { _ in try Channel.connectBlocking(name: chName, mode: .receiver) }
+        #expect(throws: IpcError.self) { try Channel.connectBlocking(name: chName, mode: .receiver) }
+        channels.forEach { $0.disconnect() }
+        await Channel.clearStorage(name: chName)
     }
 
     // Port of RouteTest.LargeMessage — 200-byte message (multi-slot)

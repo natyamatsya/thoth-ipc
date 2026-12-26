@@ -62,9 +62,9 @@ func threadsBenchRoute(nReceivers: Int, count: Int, msgLo: Int, msgHi: Int) -> S
     let payload = [UInt8](repeating: UInt8(ascii: "X"), count: msgHi)
 
     Route.clearStorageBlocking(name: name)
-    let sender    = Route.connectBlocking(name: name, mode: .sender)
+    let sender    = try! Route.connectBlocking(name: name, mode: .sender)
     // Pre-open all receivers on the main thread — avoids concurrent cache access.
-    let receivers = (0..<nReceivers).map { _ in Route.connectBlocking(name: name, mode: .receiver) }
+    let receivers = (0..<nReceivers).map { _ in try! Route.connectBlocking(name: name, mode: .receiver) }
 
     let done = Flag()
     var tids: [pthread_t] = []
@@ -98,9 +98,9 @@ func threadsBenchChannel(pattern: String, n: Int, count: Int, msgLo: Int, msgHi:
 
     Channel.clearStorageBlocking(name: name)
     // Pre-open everything on the main thread — no concurrent cache access.
-    let ctrl      = Channel.connectBlocking(name: name, mode: .sender)
-    let receivers = (0..<nReceivers).map { _ in Channel.connectBlocking(name: name, mode: .receiver) }
-    let senders   = (0..<nSenders).map   { _ in Channel.connectBlocking(name: name, mode: .sender) }
+    let ctrl      = try! Channel.connectBlocking(name: name, mode: .sender)
+    let receivers = (0..<nReceivers).map { _ in try! Channel.connectBlocking(name: name, mode: .receiver) }
+    let senders   = (0..<nSenders).map   { _ in try! Channel.connectBlocking(name: name, mode: .sender) }
 
     let done = Flag()
 

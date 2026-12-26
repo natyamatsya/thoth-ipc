@@ -30,7 +30,9 @@ private func decode(_ buf: IpcBuffer) -> String {
 }
 
 private func source(out: String, count: Int, tag: String) {
-    let tx = Route.connectBlocking(name: out, mode: .sender)
+    guard let tx = try? Route.connectBlocking(name: out, mode: .sender) else {
+        eprint("connect failed"); exit(1)
+    }
     guard (try? tx.waitForRecv(count: 1, timeout: .seconds(5))) == true else {
         eprint("[source \(tag)] no downstream on '\(out)' within 5s"); exit(2)
     }
@@ -41,8 +43,12 @@ private func source(out: String, count: Int, tag: String) {
 }
 
 private func stage(in inName: String, out: String, count: Int, tag: String) {
-    let rx = Route.connectBlocking(name: inName, mode: .receiver)
-    let tx = Route.connectBlocking(name: out, mode: .sender)
+    guard let rx = try? Route.connectBlocking(name: inName, mode: .receiver) else {
+        eprint("connect failed"); exit(1)
+    }
+    guard let tx = try? Route.connectBlocking(name: out, mode: .sender) else {
+        eprint("connect failed"); exit(1)
+    }
     guard (try? tx.waitForRecv(count: 1, timeout: .seconds(5))) == true else {
         eprint("[stage \(tag)] no downstream on '\(out)' within 5s"); exit(2)
     }
@@ -57,7 +63,9 @@ private func stage(in inName: String, out: String, count: Int, tag: String) {
 }
 
 private func sink(in inName: String, count: Int, tag: String) {
-    let rx = Route.connectBlocking(name: inName, mode: .receiver)
+    guard let rx = try? Route.connectBlocking(name: inName, mode: .receiver) else {
+        eprint("connect failed"); exit(1)
+    }
     eprint("[sink \(tag)] ready on '\(inName)', expecting \(count) items")
     for i in 0..<count {
         guard let buf = try? rx.recv(timeout: .seconds(10)), !buf.isEmpty else {

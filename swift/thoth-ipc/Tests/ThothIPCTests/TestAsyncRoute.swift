@@ -23,7 +23,7 @@ struct AsyncRouteTests {
 
         // The sender blocks, so it gets a thread of its own.
         let sender = spawnPthread {
-            let s = Route.connectBlocking(name: name, mode: .sender)
+            let s = try! Route.connectBlocking(name: name, mode: .sender)
             _ = try? s.waitForRecv(count: 1, timeout: .seconds(3))
             for i in 0 ..< 5 {
                 // >64B → also exercises the chunk-storage decode path.

@@ -142,8 +142,10 @@ public final class Route: @unchecked Sendable {
     public static func clearStorage(prefix: String, name: String) async { await clearStorageImpl(prefix: prefix, name: name) }
 
     /// Blocking connect — safe to call from a POSIX thread (not from an async context).
-    public static func connectBlocking(name: String, mode: Mode) -> Route {
-        Route(inner: try! ChanInner.openSync(prefix: "", name: name, mode: mode))
+    /// Throws, like `connect`, when a shared object cannot be opened or all 32
+    /// receiver slots are taken.
+    public static func connectBlocking(name: String, mode: Mode) throws(IpcError) -> Route {
+        Route(inner: try ChanInner.openSync(prefix: "", name: name, mode: mode))
     }
     /// Blocking clearStorage — safe to call from a POSIX thread.
     public static func clearStorageBlocking(name: String) {
@@ -203,8 +205,10 @@ public final class Channel: @unchecked Sendable {
     public static func clearStorage(prefix: String, name: String) async { await clearStorageImpl(prefix: prefix, name: name) }
 
     /// Blocking connect — safe to call from a POSIX thread (not from an async context).
-    public static func connectBlocking(name: String, mode: Mode) -> Channel {
-        Channel(inner: try! ChanInner.openSync(prefix: "", name: name, mode: mode, multi: true))
+    /// Throws, like `connect`, when a shared object cannot be opened or all 32
+    /// receiver slots are taken.
+    public static func connectBlocking(name: String, mode: Mode) throws(IpcError) -> Channel {
+        Channel(inner: try ChanInner.openSync(prefix: "", name: name, mode: mode, multi: true))
     }
     /// Blocking clearStorage — safe to call from a POSIX thread.
     public static func clearStorageBlocking(name: String) {

@@ -177,7 +177,9 @@ struct XlangWrongIdKey: OpenSSLEVPKeyProvider {
 
 func doSwrite<Cipher: SecureCipher>(_: Cipher.Type, _ name: String, _ count: Int, _ size: Int,
                                     tamper: Bool) -> Int32 {
-    let w = Route.connectBlocking(name: name, mode: .sender)
+    guard let w = try? Route.connectBlocking(name: name, mode: .sender) else {
+        perr("connect failed"); return 1
+    }
     guard (try? w.waitForRecv(count: 1, timeout: .seconds(5))) == true else {
         FileHandle.standardError.write(Data("[swift-secure] no receiver within 5s\n".utf8)); return 2
     }
@@ -205,7 +207,9 @@ func doSwrite<Cipher: SecureCipher>(_: Cipher.Type, _ name: String, _ count: Int
 
 func doSread<Cipher: SecureCipher>(_: Cipher.Type, _ name: String, _ count: Int, _ size: Int,
                                    expectOpen: Bool) -> Int32 {
-    let r = Route.connectBlocking(name: name, mode: .receiver)
+    guard let r = try? Route.connectBlocking(name: name, mode: .receiver) else {
+        perr("connect failed"); return 1
+    }
     let want = pattern(size)
     for i in 0..<count {
         guard let buf = try? r.recv(timeout: .seconds(8)) else {
@@ -323,7 +327,9 @@ func doAread(_ name: String, _ count: Int, _ size: Int) -> Int32 {
 }
 
 func doWrite(_ name: String, _ count: Int, _ size: Int, _ minrecv: Int) -> Int32 {
-    let w = Route.connectBlocking(name: name, mode: .sender)
+    guard let w = try? Route.connectBlocking(name: name, mode: .sender) else {
+        perr("connect failed"); return 1
+    }
     guard (try? w.waitForRecv(count: minrecv, timeout: .seconds(5))) == true else {
         FileHandle.standardError.write(Data("[swift] fewer than \(minrecv) receivers within 5s\n".utf8)); return 2
     }
@@ -341,7 +347,9 @@ func doWrite(_ name: String, _ count: Int, _ size: Int, _ minrecv: Int) -> Int32
 // ABI as route, but exercises the multi-producer claim/CAS paths and cc_id
 // self-filtering with concurrent senders of different languages.
 func doCwrite(_ name: String, _ count: Int, _ size: Int) -> Int32 {
-    let w = Channel.connectBlocking(name: name, mode: .sender)
+    guard let w = try? Channel.connectBlocking(name: name, mode: .sender) else {
+        perr("connect failed"); return 1
+    }
     guard (try? w.waitForRecv(count: 1, timeout: .seconds(5))) == true else {
         FileHandle.standardError.write(Data("[swift-chan] no receiver within 5s\n".utf8)); return 2
     }
@@ -356,7 +364,9 @@ func doCwrite(_ name: String, _ count: Int, _ size: Int) -> Int32 {
 }
 
 func doCread(_ name: String, _ count: Int, _ size: Int) -> Int32 {
-    let r = Channel.connectBlocking(name: name, mode: .receiver)
+    guard let r = try? Channel.connectBlocking(name: name, mode: .receiver) else {
+        perr("connect failed"); return 1
+    }
     let want = pattern(size)
     for i in 0..<count {
         guard let buf = try? r.recv(timeout: .seconds(8)) else {
@@ -376,7 +386,9 @@ func doCread(_ name: String, _ count: Int, _ size: Int) -> Int32 {
 }
 
 func doRead(_ name: String, _ count: Int, _ size: Int) -> Int32 {
-    let r = Route.connectBlocking(name: name, mode: .receiver)
+    guard let r = try? Route.connectBlocking(name: name, mode: .receiver) else {
+        perr("connect failed"); return 1
+    }
     let want = pattern(size)
     for i in 0..<count {
         guard let buf = try? r.recv(timeout: .seconds(8)) else {
@@ -551,7 +563,9 @@ if verb == "hold" {
     // Connect a receiver and hold it (populating the owner table), so a test can
     // SIGKILL this process and check a reaper reclaims the slot.
     let secs = args.count > 3 ? (Int(args[3]) ?? 30) : 30
-    let r = Route.connectBlocking(name: name, mode: .receiver)
+    guard let r = try? Route.connectBlocking(name: name, mode: .receiver) else {
+        perr("connect failed"); exit(1)
+    }
     print("READY"); fflush(stdoutStream)
     Thread.sleep(forTimeInterval: TimeInterval(secs))
     _ = r
@@ -562,7 +576,9 @@ if verb == "shold" {
     // process and check a new sender takes it over (or is refused while this one
     // lives). Prints READY once the slot is held.
     let secs = args.count > 3 ? (Int(args[3]) ?? 30) : 30
-    let s = Route.connectBlocking(name: name, mode: .sender)
+    guard let s = try? Route.connectBlocking(name: name, mode: .sender) else {
+        perr("connect failed"); exit(1)
+    }
     guard s.senderReady() else { perr("sender slot not claimed"); exit(1) }
     print("READY"); fflush(stdoutStream)
     Thread.sleep(forTimeInterval: TimeInterval(secs))
@@ -570,15 +586,21 @@ if verb == "shold" {
     exit(0)
 }
 if verb == "sclaim" {  // whether a new sender gets the route's sole-sender slot: 1 or 0
-    let s = Route.connectBlocking(name: name, mode: .sender)
+    guard let s = try? Route.connectBlocking(name: name, mode: .sender) else {
+        perr("connect failed"); exit(1)
+    }
     print(s.senderReady() ? 1 : 0); exit(0)
 }
 if verb == "probe" {  // sender: observe recv count without reaping or claiming a slot
-    let r = Route.connectBlocking(name: name, mode: .sender)
+    guard let r = try? Route.connectBlocking(name: name, mode: .sender) else {
+        perr("connect failed"); exit(1)
+    }
     print(r.recvCount); exit(0)
 }
 if verb == "count" {  // receiver: reap-on-connect runs, then report the count
-    let r = Route.connectBlocking(name: name, mode: .receiver)
+    guard let r = try? Route.connectBlocking(name: name, mode: .receiver) else {
+        perr("connect failed"); exit(1)
+    }
     print(r.recvCount); exit(0)
 }
 if args.count < 5 { FileHandle.standardError.write(Data("write/read need <count> <size>\n".utf8)); exit(1) }

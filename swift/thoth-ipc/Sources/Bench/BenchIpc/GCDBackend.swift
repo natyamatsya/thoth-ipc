@@ -21,8 +21,8 @@ func gcdBenchRoute(nReceivers: Int, count: Int, msgLo: Int, msgHi: Int) -> Stats
     let payload   = [UInt8](repeating: UInt8(ascii: "X"), count: msgHi)
 
     Route.clearStorageBlocking(name: name)
-    let sender    = Route.connectBlocking(name: name, mode: .sender)
-    let receivers = (0..<nReceivers).map { _ in Route.connectBlocking(name: name, mode: .receiver) }
+    let sender    = try! Route.connectBlocking(name: name, mode: .sender)
+    let receivers = (0..<nReceivers).map { _ in try! Route.connectBlocking(name: name, mode: .receiver) }
 
     let doneFlag = Flag()
     let done = DispatchSemaphore(value: 0)
@@ -57,9 +57,9 @@ func gcdBenchChannel(pattern: String, n: Int, count: Int, msgLo: Int, msgHi: Int
     let payload    = [UInt8](repeating: UInt8(ascii: "X"), count: msgHi)
 
     Channel.clearStorageBlocking(name: name)
-    let ctrl      = Channel.connectBlocking(name: name, mode: .sender)
-    let receivers = (0..<nReceivers).map { _ in Channel.connectBlocking(name: name, mode: .receiver) }
-    let senders   = (0..<nSenders).map   { _ in Channel.connectBlocking(name: name, mode: .sender) }
+    let ctrl      = try! Channel.connectBlocking(name: name, mode: .sender)
+    let receivers = (0..<nReceivers).map { _ in try! Channel.connectBlocking(name: name, mode: .receiver) }
+    let senders   = (0..<nSenders).map   { _ in try! Channel.connectBlocking(name: name, mode: .sender) }
 
     let doneFlag = Flag()
     let recvDone = DispatchSemaphore(value: 0)

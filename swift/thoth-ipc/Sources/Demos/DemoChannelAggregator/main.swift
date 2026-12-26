@@ -33,7 +33,9 @@ private func decode(_ buf: IpcBuffer) -> String {
 
 /// The single reader: drains `total` messages from every producer and tallies.
 private func collect(total: Int) {
-    let ch = Channel.connectBlocking(name: channelName, mode: .receiver)
+    guard let ch = try? Channel.connectBlocking(name: channelName, mode: .receiver) else {
+        eprint("connect failed"); exit(1)
+    }
     print("[collector] ready on '\(channelName)', expecting \(total) messages from any number of producers")
 
     var tally: [String: Int] = [:]
@@ -59,7 +61,9 @@ private func collect(total: Int) {
 
 /// One of N concurrent writers: sends `count` tagged messages into the channel.
 private func produce(id: String, count: Int) {
-    let ch = Channel.connectBlocking(name: channelName, mode: .sender)
+    guard let ch = try? Channel.connectBlocking(name: channelName, mode: .sender) else {
+        eprint("connect failed"); exit(1)
+    }
     // A channel send reaches no one without a receiver — wait for the collector.
     guard (try? ch.waitForRecv(count: 1, timeout: .seconds(5))) == true else {
         eprint("[producer \(id)] no collector within 5s — start the collector first")
