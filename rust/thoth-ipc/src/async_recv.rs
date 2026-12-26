@@ -70,8 +70,9 @@ mod win {
     unsafe impl Send for WinWait {}
     unsafe impl Sync for WinWait {}
 
-    // Signature must match windows-sys WAITORTIMERCALLBACK (second arg is `bool`).
-    unsafe extern "system" fn wake_cb(ctx: *mut core::ffi::c_void, _timer_or_wait: bool) {
+    // Signature must match windows-sys WAITORTIMERCALLBACK (second arg is a Win32
+    // BOOLEAN: `u8` since windows-sys 0.101).
+    unsafe extern "system" fn wake_cb(ctx: *mut core::ffi::c_void, _timer_or_wait: u8) {
         // `ctx` borrows the Arc<Notify> kept alive by WinWait::ctx; UnregisterWaitEx
         // in Drop guarantees this borrow ends before the Arc is freed.
         let n = &*(ctx as *const Notify);

@@ -1,7 +1,7 @@
 {
   "flatbuffers": {
-    "version": "25.12.19",
-    "commit": "7e163021e59cca4f8e1e35a7c828b5c6b7915953",
+    "version": "26.12.11",
+    "commit": "2dd7856f43061de02fae4f41470149fe108dd1b8",
     "submodules": [
       "cpp/thoth-ipc/3rdparty/flatbuffers",
       "swift/thoth-ipc/vendor/flatbuffers"

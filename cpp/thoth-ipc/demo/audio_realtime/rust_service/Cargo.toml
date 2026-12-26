@@ -7,4 +7,4 @@ publish = false
 [dependencies]
 
 [build-dependencies]
-bindgen = "0.71"
+bindgen = "0.73"
