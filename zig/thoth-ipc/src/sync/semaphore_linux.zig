@@ -23,10 +23,11 @@ extern "c" fn sem_unlink(name: [*:0]const u8) c_int;
 
 const o_creat: c_int = @bitCast(c.O{ .CREAT = true });
 
-/// Writes the NUL-terminated semaphore name for logical `name` into `buf`.
-fn semName(buf: *[257]u8, name: []const u8) [:0]const u8 {
-    var raw: [256]u8 = undefined;
-    const suffixed = std.fmt.bufPrint(&raw, "{s}_s", .{name}) catch unreachable;
+/// Writes the NUL-terminated semaphore name for logical `name` into `buf`; null
+/// if it is too long for one.
+fn semName(buf: *[257]u8, name: []const u8) ?[:0]const u8 {
+    var raw: [255]u8 = undefined;
+    const suffixed = std.fmt.bufPrint(&raw, "{s}_s", .{name}) catch return null;
     var nbuf: [256]u8 = undefined;
     const posix_name = shmname.makeShmName(&nbuf, suffixed);
     return std.fmt.bufPrintSentinel(buf, "{s}", .{posix_name}, 0) catch unreachable;
@@ -42,7 +43,7 @@ pub const Semaphore = struct {
         var refs = ShmHandle.acquire(name, 1, .create_or_open) catch return error.OpenFailed;
         errdefer refs.release();
         var self: Semaphore = .{ .handle = undefined, .refs = refs, .name_buf = undefined, .name_len = 0 };
-        const sem_name = semName(&self.name_buf, name);
+        const sem_name = semName(&self.name_buf, name) orelse return error.OpenFailed;
         self.name_len = sem_name.len;
         self.handle = sem_open(sem_name.ptr, o_creat, 0o666, count) orelse return error.OpenFailed;
         return self;
@@ -92,7 +93,7 @@ pub const Semaphore = struct {
 
     pub fn clearStorage(name: []const u8) void {
         var buf: [257]u8 = undefined;
-        _ = sem_unlink(semName(&buf, name).ptr);
+        if (semName(&buf, name)) |sem_name| _ = sem_unlink(sem_name.ptr);
         ShmHandle.clearStorage(name);
     }
 };

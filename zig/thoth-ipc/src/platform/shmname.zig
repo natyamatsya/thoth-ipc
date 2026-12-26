@@ -8,9 +8,27 @@
 const std = @import("std");
 const builtin = @import("builtin");
 const layout = @import("../transport/layout.zig");
+const abi = @import("../abi_generated.zig");
 
 /// macOS PSHMNAMLEN is 31; Linux allows up to ~255. 0 = no truncation.
 pub const shm_name_max: usize = if (builtin.os.tag == .macos) 31 else 0;
+
+/// Size of the buffers the logical object names are built in.
+const name_buf_len = 256;
+
+/// Whether `makeShmName` can turn the logical `name` into a POSIX one.
+pub fn fits(name: []const u8) bool {
+    return name.len < if (shm_name_max == 0) name_buf_len else 512;
+}
+
+/// Whether the names of all objects of channel `name` fit their buffers, going
+/// by the longest one: the guard sidecar of a waiter's condition. A channel
+/// whose name does not fit cannot be opened.
+pub fn channelNameFits(prefix: []const u8, name: []const u8) bool {
+    const suffix_len = @max(abi.sync_abi_suffix_mutex.len, abi.sync_abi_suffix_condition.len);
+    const longest = "__THOTH_SHM__" ++ "RD_CONN__" ++ "_WAITER_COND_";
+    return prefix.len + name.len + longest.len + suffix_len < name_buf_len;
+}
 
 /// FNV-1a 64-bit — identical to C++ fnv1a_64() and Rust fnv1a_64().
 pub fn fnv1a64(data: []const u8) u64 {
@@ -134,7 +152,6 @@ test "makeShmName shortens over 31 on macOS" {
 }
 
 test "shm-name goldens — byte-exact with abi/abi.json names[]" {
-    const abi = @import("../abi_generated.zig");
     const liveness = @import("../transport/liveness.zig");
     var buf: [128]u8 = undefined;
     // Each build writes `buf`, compared before the next overwrites it.

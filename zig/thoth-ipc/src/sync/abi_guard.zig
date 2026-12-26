@@ -84,7 +84,7 @@ pub const Guard = struct {
 /// Open (or create) and validate the sidecar stamp for `<name><suffix>`.
 pub fn ensure(name: []const u8, primitive: Primitive) Error!Guard {
     var buf: [256]u8 = undefined;
-    const sidecar_name = std.fmt.bufPrint(&buf, "{s}{s}", .{ name, primitive.suffix() }) catch unreachable;
+    const sidecar_name = std.fmt.bufPrint(&buf, "{s}{s}", .{ name, primitive.suffix() }) catch return Error.InvalidArgument;
     var sidecar = try ShmHandle.acquire(sidecar_name, STAMP_SIZE, .create_or_open);
     errdefer sidecar.release();
     try initOrValidate(sidecar.ptr(), primitive);
@@ -131,6 +131,6 @@ fn validate(base: [*]u8, primitive: Primitive) Error!void {
 
 pub fn clearStorage(name: []const u8, primitive: Primitive) void {
     var buf: [256]u8 = undefined;
-    const sidecar_name = std.fmt.bufPrint(&buf, "{s}{s}", .{ name, primitive.suffix() }) catch unreachable;
+    const sidecar_name = std.fmt.bufPrint(&buf, "{s}{s}", .{ name, primitive.suffix() }) catch return;
     ShmHandle.clearStorage(sidecar_name);
 }

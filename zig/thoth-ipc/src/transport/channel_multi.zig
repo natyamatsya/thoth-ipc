@@ -198,6 +198,7 @@ pub const ChannelInner = struct {
     disconnected: bool = false,
 
     pub fn open(alloc: std.mem.Allocator, prefix: []const u8, name: []const u8, mode: Mode) Error!ChannelInner {
+        if (!shmname.channelNameFits(prefix, name)) return Error.InvalidArgument;
         var rbuf: [256]u8 = undefined;
         var cbuf: [256]u8 = undefined;
         var abuf: [256]u8 = undefined;
@@ -545,4 +546,28 @@ test "channel ring constants" {
     // byte (epoch) and low 32 (connection bits) untouched.
     try std.testing.expectEqual(@as(u64, 0x0000_0001_0000_0000), incRc(0));
     try std.testing.expectEqual(@as(u64, 0xAB00_0002_0000_00FF), incRc(0xAB00_0001_0000_00FF));
+}
+
+test "a channel name too long for its object names is refused" {
+    const alloc = std.testing.allocator;
+    const n300: [300]u8 = @splat('n');
+    const too_long: []const u8 = &n300;
+    for ([_]Mode{ .sender, .receiver }) |mode|
+        try std.testing.expectError(Error.InvalidArgument, ChannelInner.open(alloc, "", too_long, mode));
+    @import("channel.zig").clearStorage("", too_long);
+
+    // The longest name that passes the check opens.
+    var len: usize = too_long.len;
+    while (!shmname.channelNameFits("", too_long[0..len])) len -= 1;
+    const longest = too_long[0..len];
+    @import("channel.zig").clearStorage("", longest);
+    defer @import("channel.zig").clearStorage("", longest);
+    var rx = try ChannelInner.open(alloc, "", longest, .receiver);
+    defer rx.deinit();
+    var tx = try ChannelInner.open(alloc, "", longest, .sender);
+    defer tx.deinit();
+    try std.testing.expect(try tx.send("hi", layout.nowNs() + std.time.ns_per_s));
+    const got = (try rx.recv(layout.nowNs() + std.time.ns_per_s)).?;
+    defer alloc.free(got);
+    try std.testing.expectEqualStrings("hi", got);
 }

@@ -45,7 +45,7 @@ pub const ShmHandle = struct {
 
     /// Acquire a named shared memory region of `size` user bytes.
     pub fn acquire(name: []const u8, size: usize, mode: OpenMode) ShmError!ShmHandle {
-        if (name.len == 0) return ShmError.InvalidArgument;
+        if (name.len == 0 or !shmname.fits(name)) return ShmError.InvalidArgument;
         if (size == 0) return ShmError.InvalidArgument;
 
         var self: ShmHandle = undefined;
@@ -151,6 +151,7 @@ pub const ShmHandle = struct {
 
     /// Remove the backing storage for a named shm segment without a handle.
     pub fn clearStorage(name: []const u8) void {
+        if (!shmname.fits(name)) return; // no such segment: acquire refuses it
         var buf: [256]u8 = undefined;
         unlinkName(shmname.makeShmName(&buf, name));
     }

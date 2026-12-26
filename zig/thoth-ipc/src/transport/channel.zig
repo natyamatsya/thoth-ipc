@@ -83,6 +83,7 @@ pub const ChanInner = struct {
     sender_claimed: bool = false,
 
     pub fn open(alloc: std.mem.Allocator, prefix: []const u8, name: []const u8, mode: Mode) Error!ChanInner {
+        if (!shmname.channelNameFits(prefix, name)) return Error.InvalidArgument;
         var rbuf: [256]u8 = undefined;
         var cbuf: [256]u8 = undefined;
         var ring = try ShmHandle.acquire(shmname.ringName(&rbuf, prefix, name), layout.ring_user_size, .create_or_open);
@@ -446,6 +447,7 @@ pub const ChanInner = struct {
 /// clears neither. (Unlinking a live shared chunk pool splits a concurrent
 /// channel's writer and reader across inodes; see the secure-scenario flake.)
 pub fn clearStorage(prefix: []const u8, name: []const u8) void {
+    if (!shmname.channelNameFits(prefix, name)) return; // open refuses it
     var rbuf: [256]u8 = undefined;
     shm.ShmHandle.clearStorage(shmname.ringName(&rbuf, prefix, name));
     for ([_][]const u8{ "CC_CONN__", "WT_CONN__", "RD_CONN__" }) |tag| waiter.clearStorage(prefix, name, tag);
@@ -485,4 +487,28 @@ test "clearStorage removes every object of the channel" {
             try std.testing.expect(Probe.gone(n));
         }
     }
+}
+
+test "a channel name too long for its object names is refused" {
+    const alloc = std.testing.allocator;
+    const n300: [300]u8 = @splat('n');
+    const too_long: []const u8 = &n300;
+    for ([_]Mode{ .sender, .receiver }) |mode|
+        try std.testing.expectError(Error.InvalidArgument, ChanInner.open(alloc, "", too_long, mode));
+    clearStorage("", too_long);
+
+    // The longest name that passes the check opens.
+    var len: usize = too_long.len;
+    while (!shmname.channelNameFits("", too_long[0..len])) len -= 1;
+    const longest = too_long[0..len];
+    clearStorage("", longest);
+    defer clearStorage("", longest);
+    var rx = try ChanInner.open(alloc, "", longest, .receiver);
+    defer rx.deinit();
+    var tx = try ChanInner.open(alloc, "", longest, .sender);
+    defer tx.deinit();
+    try std.testing.expect(try tx.send("hi", layout.nowNs() + std.time.ns_per_s));
+    const got = (try rx.recv(layout.nowNs() + std.time.ns_per_s)).?;
+    defer alloc.free(got);
+    try std.testing.expectEqualStrings("hi", got);
 }

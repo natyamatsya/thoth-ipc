@@ -67,6 +67,10 @@ Notable changes to thoth-ipc. The format follows
   it (with libclang for bindgen) and requires it.
 
 ### Fixed
+- **A Zig channel name that is too long is refused instead of panicking.** Object
+  names are built in 256-byte buffers, and a channel name too long for them hit
+  an `unreachable`: a panic in safe builds, undefined behaviour in others. `open`
+  now returns `error.InvalidArgument`, and `clearStorage` does nothing.
 - **Swift's `connectBlocking` throws instead of trapping.** `Route` and
   `Channel.connectBlocking` ended the process on any error: shared memory that
   could not be opened, or all 32 receiver slots taken. They now throw `IpcError`,
