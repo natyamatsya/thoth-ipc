@@ -26,7 +26,7 @@ jobs:
   matrix-linux:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
       with:
         submodules: recursive
     - name: Install Rust toolchain
@@ -76,7 +76,7 @@ jobs:
         XLANG_CPP_BIN: cpp/thoth-ipc/bin/xlang_ipc
         XLANG_RUST_BIN: rust/thoth-ipc/target/release/xlang
         XLANG_ZIG_BIN: zig/thoth-ipc/zig-out/bin/xlang
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@v7
       if: always()
       with:
         name: xlang-results-linux
@@ -87,7 +87,7 @@ jobs:
   matrix-macos:
     runs-on: macos-latest
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
       with:
         submodules: recursive
     - name: Install Rust toolchain
@@ -134,7 +134,7 @@ jobs:
         XLANG_CPP_BIN: cpp/thoth-ipc/bin/xlang_ipc
         XLANG_RUST_BIN: rust/thoth-ipc/target/release/xlang
         XLANG_ZIG_BIN: zig/thoth-ipc/zig-out/bin/xlang
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@v7
       if: always()
       with:
         name: xlang-results-macos
@@ -147,7 +147,7 @@ jobs:
   async-matrix-linux:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
       with:
         submodules: recursive
     - name: Install Rust toolchain
@@ -190,7 +190,7 @@ jobs:
         XLANG_CPP_CORO_BIN: cpp/thoth-ipc/bin/xcoro
         XLANG_RUST_ASYNC_BIN: rust/thoth-ipc/target/release/xlang
         XLANG_ZIG_ASYNC_BIN: zig/thoth-ipc/zig-out/bin/xlang
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@v7
       if: always()
       with:
         name: xlang-results-async-linux
@@ -199,7 +199,7 @@ jobs:
   async-matrix-macos:
     runs-on: macos-latest
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
       with:
         submodules: recursive
     - name: Install Rust toolchain
@@ -237,7 +237,7 @@ jobs:
         XLANG_CPP_CORO_BIN: cpp/thoth-ipc/bin/xcoro
         XLANG_RUST_ASYNC_BIN: rust/thoth-ipc/target/release/xlang
         XLANG_ZIG_ASYNC_BIN: zig/thoth-ipc/zig-out/bin/xlang
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@v7
       if: always()
       with:
         name: xlang-results-async-macos
@@ -254,7 +254,7 @@ jobs:
       run:
         shell: bash
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
       with:
         submodules: recursive
     - name: Install Rust toolchain
@@ -316,7 +316,7 @@ jobs:
       env:
         XLANG_CPP_BIN: cpp/thoth-ipc/build/bin/Release/xlang_ipc.exe
         XLANG_RUST_BIN: rust/thoth-ipc/target/release/xlang.exe
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@v7
       if: always()
       with:
         name: xlang-results-windows
@@ -332,7 +332,7 @@ jobs:
       run:
         shell: bash
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
       with:
         submodules: recursive
     - name: Install Rust toolchain
@@ -358,7 +358,7 @@ jobs:
         XLANG_CPP_ASYNC_BIN: cpp/thoth-ipc/build/bin/Release/xasync.exe
         XLANG_CPP_CORO_BIN: cpp/thoth-ipc/build/bin/Release/xcoro.exe
         XLANG_RUST_ASYNC_BIN: rust/thoth-ipc/target/release/xlang.exe
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@v7
       if: always()
       with:
         name: xlang-results-async-windows
@@ -373,7 +373,7 @@ jobs:
   abi-conformance:
     runs-on: macos-latest
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
       with:
         submodules: recursive
     - name: Install Rust toolchain

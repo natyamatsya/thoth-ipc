@@ -33,7 +33,7 @@ jobs:
   demos-linux:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
       with:
         submodules: recursive
     - name: Install Rust toolchain
@@ -83,7 +83,7 @@ jobs:
         DEMO_RUST_DIR: rust/thoth-ipc/target/release
         DEMO_RUST_FFI_DIR: cpp/thoth-ipc/build/bin
         DEMO_ZIG_DIR: zig/thoth-ipc/zig-out/bin
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@v7
       if: always()
       with:
         name: demo-results-linux
@@ -92,7 +92,7 @@ jobs:
   demos-macos:
     runs-on: macos-latest
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
       with:
         submodules: recursive
     - name: Install Rust toolchain
@@ -134,7 +134,7 @@ jobs:
         DEMO_RUST_DIR: rust/thoth-ipc/target/release
         DEMO_RUST_FFI_DIR: cpp/thoth-ipc/build/bin
         DEMO_ZIG_DIR: zig/thoth-ipc/zig-out/bin
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@v7
       if: always()
       with:
         name: demo-results-macos
