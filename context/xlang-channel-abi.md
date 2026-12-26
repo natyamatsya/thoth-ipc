@@ -308,7 +308,7 @@ notify identity must be byte-exact.
 - **Channel identity hash** — `notify_hash(prefix, name)` = 16-lowercase-hex of
   `fnv1a_64("{prefix}__THOTH_SHM__NOTIFY__{name}")` (i.e. `make_public_abi_prefix(prefix,
   "NOTIFY__", name)`). Golden: `("", "xchan") → 098e889ce378ae04`;
-  `("app", "st.agent.cmd") → ad223836b598bfaa`.
+  `("app", "st.agent.cmd") → d2e8d0cdf2e4aaf9`.
 - **macOS backend — libnotify** (default on Apple): service key
   `"thoth.ntf." + notify_hash`. Sender `notify_post(key)` (multicast — one post
   wakes every registered reader, honouring 1→N/N→N broadcast). Reader

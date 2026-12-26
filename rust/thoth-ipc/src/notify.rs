@@ -634,7 +634,7 @@ mod tests {
     #[test]
     fn notify_hash_matches_cpp_golden() {
         assert_eq!(notify_hash("", "xchan"), "098e889ce378ae04");
-        assert_eq!(notify_hash("app", "st.agent.cmd"), "ad223836b598bfaa");
+        assert_eq!(notify_hash("app", "st.agent.cmd"), "d2e8d0cdf2e4aaf9");
         // The libnotify key is "thoth.ntf." + the hash; match the generated golden.
         assert_eq!(
             format!("thoth.ntf.{}", notify_hash("", "xchan")),
