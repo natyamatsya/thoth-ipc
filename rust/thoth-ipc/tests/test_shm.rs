@@ -370,6 +370,9 @@ fn create_exclusive_fails_if_exists() {
 }
 
 // Additional: open after unlink should fail
+// Not on Windows: a section keeps its name while a handle is open (unlink is a
+// no-op there).
+#[cfg(not(windows))]
 #[test]
 fn open_after_unlink_fails() {
     let name = unique_name("open_after_unlink");
@@ -475,4 +478,15 @@ fn acquire_survives_last_owner_unlinking_meanwhile() {
         t.join().unwrap();
     }
     ShmHandle::clear_storage(&name);
+}
+
+// A Windows section cannot grow: asking for more than an existing one holds must
+// fail instead of handing out memory past its end.
+#[cfg(windows)]
+#[test]
+fn acquire_larger_than_existing_fails() {
+    let name = unique_name("too_small");
+    let _small = ShmHandle::acquire(&name, 64, ShmOpenMode::Create).expect("create");
+    assert!(ShmHandle::acquire(&name, 1 << 20, ShmOpenMode::CreateOrOpen).is_err());
+    assert!(ShmHandle::acquire(&name, 1 << 20, ShmOpenMode::Open).is_err());
 }

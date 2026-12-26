@@ -89,18 +89,15 @@ impl PlatformShm {
 
         let wide_name = to_wide(&win_object_name(name));
 
+        let total_size = calc_size(user_size);
         let handle;
-        let total_size;
-        let mut opened_existing = false;
 
         if mode == ShmMode::Open {
             handle = unsafe { OpenFileMappingW(FILE_MAP_ALL_ACCESS, FALSE, wide_name.as_ptr()) };
             if handle.is_null() {
                 return Err(io::Error::last_os_error());
             }
-            total_size = 0; // will be discovered after mapping
         } else {
-            total_size = calc_size(user_size);
             handle = unsafe {
                 CreateFileMappingW(
                     INVALID_HANDLE_VALUE,
@@ -121,7 +118,6 @@ impl PlatformShm {
                     "shm already exists",
                 ));
             }
-            opened_existing = err == ERROR_ALREADY_EXISTS;
             if handle.is_null() {
                 return Err(io::Error::last_os_error());
             }
@@ -135,39 +131,42 @@ impl PlatformShm {
             return Err(e);
         }
 
-        // Discover actual size if opening existing
-        let (final_total, final_user) = if total_size == 0 || opened_existing {
-            let mut info: MEMORY_BASIC_INFORMATION = unsafe { std::mem::zeroed() };
-            let ret = unsafe {
-                VirtualQuery(
-                    mem.Value as *const _,
-                    &mut info,
-                    std::mem::size_of::<MEMORY_BASIC_INFORMATION>(),
+        // An existing object keeps the size it was created with, whatever we asked
+        // for. The view reports that size rounded up to whole pages, so it only
+        // tells whether our layout fits; the counter's place follows from the
+        // requested size, as in C++ `get_mem` and the POSIX backend.
+        let mut info: MEMORY_BASIC_INFORMATION = unsafe { std::mem::zeroed() };
+        let ret = unsafe {
+            VirtualQuery(
+                mem.Value as *const _,
+                &mut info,
+                std::mem::size_of::<MEMORY_BASIC_INFORMATION>(),
+            )
+        };
+        if ret == 0 || info.RegionSize < total_size {
+            let e = if ret == 0 {
+                io::Error::last_os_error()
+            } else {
+                io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "the existing shared memory is smaller than the requested size",
                 )
             };
-            if ret == 0 {
-                let e = io::Error::last_os_error();
-                unsafe {
-                    UnmapViewOfFile(mem);
-                    CloseHandle(handle);
-                }
-                return Err(e);
+            unsafe {
+                UnmapViewOfFile(mem);
+                CloseHandle(handle);
             }
-            let actual = info.RegionSize;
-            let u = actual - std::mem::size_of::<AtomicI32>();
-            (actual, u)
-        } else {
-            (total_size, user_size)
-        };
+            return Err(e);
+        }
 
         // Increment reference counter
-        unsafe { acc_of(mem.Value as *mut u8, final_total).fetch_add(1, Ordering::Release) };
+        unsafe { acc_of(mem.Value as *mut u8, total_size).fetch_add(1, Ordering::Release) };
 
         Ok(Self {
             handle,
             mem: mem.Value as *mut u8,
-            size: final_total,
-            user_size: final_user,
+            size: total_size,
+            user_size,
             logical_name: name.to_owned(),
         })
     }

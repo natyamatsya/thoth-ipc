@@ -91,6 +91,9 @@ fn clear_storage_orphans_live_handle() {
 // usable, a fresh open must NOT join the stale (unlinked) segment, and dropping
 // an orphaned handle must not corrupt the newer same-name entry (RFC point 3:
 // release by node identity, not by name).
+// Not on Windows: a kernel mutex is recursive, so handles on one thread do not
+// contend, and it has no name to unlink (clear_storage is a no-op).
+#[cfg(not(windows))]
 #[test]
 fn clear_storage_orphans_shared_node() {
     let name = unique_name("clear_orphan_shared");

@@ -67,6 +67,14 @@ Notable changes to thoth-ipc. The format follows
   it (with libclang for bindgen) and requires it.
 
 ### Fixed
+- **Rust's shared-memory reference count works on Windows.** Whoever opened an
+  existing segment looked for the counter at the end of the mapped pages, not
+  where its creator (or a C++ peer) had put it, so each side counted only itself.
+  Code that initialises a segment when it is the first to open it, as the
+  bounded-buffer demo does, therefore reset one already in use. The place now
+  follows from the requested size, as in C++. `mapped_size` and `user_size` of
+  such a handle likewise report the requested size rather than whole pages, and
+  opening a segment too small for the requested size is an error.
 - **A Zig channel name that is too long is refused instead of panicking.** Object
   names are built in 256-byte buffers, and a channel name too long for them hit
   an `unreachable`: a panic in safe builds, undefined behaviour in others. `open`
